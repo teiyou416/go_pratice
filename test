@@ -1,0 +1,199 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export GOCACHE="${GOCACHE:-"$PWD/.cache/go-build"}"
+
+if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
+  BOLD=$'\033[1m'
+  GREEN=$'\033[32m'
+  RED=$'\033[31m'
+  YELLOW=$'\033[33m'
+  RESET=$'\033[0m'
+else
+  BOLD=""
+  GREEN=""
+  RED=""
+  YELLOW=""
+  RESET=""
+fi
+
+usage() {
+  cat <<'USAGE'
+用法:
+  ./test 01      测试第 1 关
+  ./test 02      测试第 2 关
+  ./test all     测试所有关卡
+  ./test list    查看关卡列表
+USAGE
+}
+
+list_levels() {
+  cat <<'LEVELS'
+01  values              变量、零值、短变量声明
+02  if                  if 与 early return
+03  switch              switch
+04  for                 for 循环
+05  slice               slice
+06  map                 map
+07  temp-func           临时函数
+08  error               多返回值与 error
+09  struct-method       struct、method、pointer receiver
+10  interface           interface
+11  defer               defer
+12  goroutine-channel   goroutine 与 channel
+13  type-switch         type switch
+14  closure             闭包
+15  text-counter        综合词频统计
+LEVELS
+}
+
+level_entries() {
+  cat <<'LEVELS'
+01 ./levels/01_values values
+02 ./levels/02_if if
+03 ./levels/03_switch switch
+04 ./levels/04_for for
+05 ./levels/05_slice slice
+06 ./levels/06_map map
+07 ./levels/07_temp_func temp-func
+08 ./levels/08_error error
+09 ./levels/09_struct_method struct-method
+10 ./levels/10_interface interface
+11 ./levels/11_defer defer
+12 ./levels/12_goroutine_channel goroutine-channel
+13 ./levels/13_type_switch type-switch
+14 ./levels/14_closure closure
+15 ./levels/15_text_counter text-counter
+LEVELS
+}
+
+level_path() {
+  case "$1" in
+    ./levels/*) echo "$1" ;;
+    levels/*) echo "./$1" ;;
+    01|1|values) echo "./levels/01_values" ;;
+    level01) echo "./levels/01_values" ;;
+    02|2|if) echo "./levels/02_if" ;;
+    level02) echo "./levels/02_if" ;;
+    03|3|switch) echo "./levels/03_switch" ;;
+    level03) echo "./levels/03_switch" ;;
+    04|4|for) echo "./levels/04_for" ;;
+    level04) echo "./levels/04_for" ;;
+    05|5|slice) echo "./levels/05_slice" ;;
+    level05) echo "./levels/05_slice" ;;
+    06|6|map) echo "./levels/06_map" ;;
+    level06) echo "./levels/06_map" ;;
+    07|7|temp-func|temp_func) echo "./levels/07_temp_func" ;;
+    level07) echo "./levels/07_temp_func" ;;
+    08|8|error) echo "./levels/08_error" ;;
+    level08) echo "./levels/08_error" ;;
+    09|9|struct-method|struct_method) echo "./levels/09_struct_method" ;;
+    level09) echo "./levels/09_struct_method" ;;
+    10|interface) echo "./levels/10_interface" ;;
+    level10) echo "./levels/10_interface" ;;
+    11|defer) echo "./levels/11_defer" ;;
+    level11) echo "./levels/11_defer" ;;
+    12|goroutine-channel|goroutine_channel) echo "./levels/12_goroutine_channel" ;;
+    level12) echo "./levels/12_goroutine_channel" ;;
+    13|type-switch|type_switch) echo "./levels/13_type_switch" ;;
+    level13) echo "./levels/13_type_switch" ;;
+    14|closure) echo "./levels/14_closure" ;;
+    level14) echo "./levels/14_closure" ;;
+    15|text-counter|text_counter) echo "./levels/15_text_counter" ;;
+    level15) echo "./levels/15_text_counter" ;;
+    *) return 1 ;;
+  esac
+}
+
+print_divider() {
+  printf '%s\n' "------------------------------------------------------------"
+}
+
+run_level() {
+  local number="$1"
+  local path="$2"
+  local name="$3"
+  local output_file
+
+  output_file="$(mktemp "${TMPDIR:-/tmp}/go-practice-test.XXXXXX")"
+  printf '%s%s%s %s%s%s %s(%s)%s\n' "$BOLD" "RUN" "$RESET" "$YELLOW" "$number" "$RESET" "$BOLD" "$name" "$RESET"
+
+  if go test -v "$path" >"$output_file" 2>&1; then
+    printf '%s%s%s %s %s %s%s%s\n' "$GREEN" "[PASS]" "$RESET" "$number" "$name" "$GREEN" "测试通过" "$RESET"
+    sed 's/^/  /' "$output_file"
+    rm -f "$output_file"
+    return 0
+  fi
+
+  printf '%s%s%s %s %s %s%s%s\n' "$RED" "[FAIL]" "$RESET" "$number" "$name" "$RED" "测试失败" "$RESET"
+  sed 's/^/  /' "$output_file"
+  rm -f "$output_file"
+  return 1
+}
+
+run_one() {
+  local requested="$1"
+  local path
+  local base
+  local number
+  local name
+
+  path="$(level_path "$requested")"
+  base="$(basename "$path")"
+  number="${base%%_*}"
+  name="${base#*_}"
+  name="${name//_/-}"
+
+  run_level "$number" "$path" "$name"
+}
+
+run_all() {
+  local total=0
+  local passed=0
+  local failed=0
+  local failed_levels=()
+  local number path name
+
+  while read -r number path name; do
+    total=$((total + 1))
+    if run_level "$number" "$path" "$name"; then
+      passed=$((passed + 1))
+    else
+      failed=$((failed + 1))
+      failed_levels+=("$number $name")
+    fi
+    print_divider
+  done < <(level_entries)
+
+  if [[ "$failed" -eq 0 ]]; then
+    printf '%s%s%s %d/%d 关通过\n' "$GREEN" "[PASS]" "$RESET" "$passed" "$total"
+    return 0
+  fi
+
+  printf '%s%s%s 通过 %d/%d，失败 %d 关:\n' "$RED" "[FAIL]" "$RESET" "$passed" "$total" "$failed"
+  printf '  %s\n' "${failed_levels[@]}"
+  return 1
+}
+
+if [[ $# -ne 1 ]]; then
+  usage
+  exit 2
+fi
+
+case "$1" in
+  list)
+    list_levels
+    ;;
+  all)
+    run_all
+    ;;
+  *)
+    if level_path "$1" >/dev/null; then
+      run_one "$1"
+    else
+      echo "未知关卡: $1" >&2
+      usage >&2
+      exit 2
+    fi
+    ;;
+esac
