@@ -7,10 +7,12 @@ type Counter struct {
 
 // Inc 把计数器加 1，并返回加完后的值。
 func (c *Counter) Inc() int {
-	return 0
+	c.Value++
+	return c.Value
 }
 
 // Add 把计数器增加 delta，并返回加完后的值。
 func (c *Counter) Add(delta int) int {
-	return 0
+	c.Value += delta
+	return c.Value
 }

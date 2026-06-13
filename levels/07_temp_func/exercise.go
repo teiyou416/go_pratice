@@ -17,5 +17,17 @@ package level07
 // 然后用这个临时函数处理每个分数。
 // 不要修改传入的 scores。
 func NormalizeScores(scores []int) []int {
-	return nil
+	newArray := []int{}
+	clamp := func(score int) int {
+		if score > 100 {
+			score = 100
+		} else if score < 0 {
+			score = 0
+		}
+		return score
+	}
+	for _, score := range scores {
+		newArray = append(newArray, clamp(score))
+	}
+	return newArray
 }

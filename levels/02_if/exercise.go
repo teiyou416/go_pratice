@@ -8,5 +8,16 @@ package level02
 // score >= 60 返回 "C"
 // 其他返回 "D"
 func Grade(score int) string {
-	return ""
+	if score < 0 || score > 100 {
+		return "invalid"
+	}
+	if score >= 90 {
+		return "A"
+	} else if score >= 80 {
+		return "B"
+	} else if score >= 60 {
+		return "C"
+	}
+
+	return "D"
 }

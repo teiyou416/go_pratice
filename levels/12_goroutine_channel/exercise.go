@@ -37,5 +37,15 @@ package level12
 //   - channel 可以先用无缓冲 channel：ch := make(chan int)。
 //   - 这道题也可以先用顺序写法通过测试，再尝试改成 goroutine + channel。
 func SumSquares(nums []int) int {
-	return 0
+	ch := make(chan int)
+	for _, n := range nums {
+		go func(x int) {
+			ch <- x * x
+		}(n)
+	}
+	sum := 0
+	for range nums {
+		sum += <-ch
+	}
+	return sum
 }

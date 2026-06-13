@@ -6,5 +6,6 @@ package level01
 // 2. 用短变量声明创建的字符串 "go"
 // 3. true
 func BasicValues() (int, string, bool) {
-	return 0, "", false
+	word := "go"
+	return 0, word, true
 }

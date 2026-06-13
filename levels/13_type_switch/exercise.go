@@ -10,7 +10,18 @@ import "fmt"
 // nil -> "nil"
 // 其他 -> "unknown"
 func Describe(v any) string {
-	return ""
+	switch x := v.(type) {
+	case string:
+		return formatDescription("string", x)
+	case int:
+		return formatDescription("int", x)
+	case bool:
+		return formatDescription("bool", x)
+	case nil:
+		return "nil"
+	default:
+		return "unknown"
+	}
 }
 
 func formatDescription(kind string, value any) string {

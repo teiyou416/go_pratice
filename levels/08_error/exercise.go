@@ -11,5 +11,8 @@ var errDivideByZero = errors.New("divide by zero")
 // 当denominator 为 0 时不能做除法，返回 0 和 errDivideByZero。
 // 否则返回第一个返回值和 nil。
 func SafeDivide(numerator, denominator int) (int, error) {
-	return 0, nil
+	if denominator == 0 {
+		return 0, errDivideByZero
+	}
+	return numerator / denominator, nil
 }

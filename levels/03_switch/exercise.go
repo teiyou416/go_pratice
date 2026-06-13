@@ -9,5 +9,18 @@ package level03
 // 500 -> "server error"
 // 其他 -> "unknown"
 func HTTPStatusText(code int) string {
-	return ""
+	switch code {
+	case 200:
+		return "ok"
+	case 400:
+		return "bad request"
+	case 201:
+		return "created"
+	case 404:
+		return "not found"
+	case 500:
+		return "server error"
+	}
+
+	return "unknown"
 }

@@ -9,7 +9,15 @@ import "strings"
 // 3. 去掉词左右两侧的 ".,!?;:"
 // 4. 忽略清理后为空的词
 func NormalizeAndCount(text string) map[string]int {
-	return nil
+	counts := make(map[string]int)
+	for _, word := range strings.Fields(text) {
+		word = normalizeWord(word)
+		if word == "" {
+			continue
+		}
+		counts[word]++
+	}
+	return counts
 }
 
 func normalizeWord(word string) string {
